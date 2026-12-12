@@ -1079,9 +1079,8 @@ $('btn-change').addEventListener('click', () => {
    ========================================================= */
 const tree = (() => {
   const canvas = $('tree-canvas');
-  const ctx = canvas.getContext('2d');
-
-  /* ----- themes (换色) ----- */
+  // mutable so the export path can render the same scene at higher resolution
+  let ctx = canvas.getContext('2d');
   const THEMES = [
     { name: '薄荷', ball: ['#9BE8D2', '#63C9AE'], gem: '#A8E6D5', light: '#FFE9A8', star: '#FFF4CE', trunk: '#C9965C', haze: '#143047' },
     { name: '红金', ball: ['#F07167', '#C94A45'], gem: '#FFD27A', light: '#FFD9A0', star: '#FFE3B0', trunk: '#B07A4A', haze: '#3A1E28' },
@@ -1932,21 +1931,9 @@ const tree = (() => {
   }
 
   /* ----- render loop ----- */
-  function render(now) {
-    if (!S.running) return;
-    const t = now * 0.001;
-    const dt = Math.min(0.05, S.lastT ? t - S.lastT : 0.016);
-    S.lastT = t;
-    S.time = t;
-
-    if (S.autoRotate && !reduceMotion) {
-      S.rotY += dt * 0.30;
-      rehomeOrnaments();
-    }
-
-    updateOrnaments(dt, t);
-
-    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  /** Paint one frame of the current scene into `ctx`. Shared by the live loop
+   *  and the export path so the saved image is always WYSIWYG. */
+  function paintScene(t, dt) {
     drawBackground(t);
     drawGroundRings(t);
     drawTreeBody(t);
@@ -1980,6 +1967,24 @@ const tree = (() => {
       ctx.arc(p.x, p.y, scale * 1.02, 0, Math.PI * 2);
       ctx.stroke();
     }
+  }
+
+  function render(now) {
+    if (!S.running) return;
+    const t = now * 0.001;
+    const dt = Math.min(0.05, S.lastT ? t - S.lastT : 0.016);
+    S.lastT = t;
+    S.time = t;
+
+    if (S.autoRotate && !reduceMotion) {
+      S.rotY += dt * 0.30;
+      rehomeOrnaments();
+    }
+
+    updateOrnaments(dt, t);
+
+    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    paintScene(t, dt);
 
     S.raf = requestAnimationFrame(render);
   }
@@ -2168,201 +2173,25 @@ const tree = (() => {
     bindModes();
   }
 
-  /* ----- export ----- */
-  function exportCanvas(w, h) {
+  /* ----- export: WYSIWYG snapshot of the live scene ----- */
+  function exportCanvas() {
+    // Same scene, same layout — just re-painted at a higher resolution.
+    const k = Math.min(3, Math.max(2, 1440 / Math.max(S.w, 1)));
+    const w = Math.max(1, Math.round(S.w * k));
+    const h = Math.max(1, Math.round(S.h * k));
     const out = document.createElement('canvas');
     out.width = w;
     out.height = h;
-    drawTo(out.getContext('2d'), w, h);
+    const savedCtx = ctx;
+    ctx = out.getContext('2d');
+    try {
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      // dt = 0 so particle systems draw their current state without advancing
+      paintScene(S.time, 0);
+    } finally {
+      ctx = savedCtx;
+    }
     return out;
-  }
-
-  function drawTo(shim, w, h) {
-    const t = S.time;
-    const m = (() => {
-      const topY = h * 0.215;
-      const baseY = h * 0.815;
-      const bottomR = Math.min(w * 0.390, h * 0.255);
-      const topR = Math.min(w * 0.068, h * 0.042);
-      return { baseY, topY, bottomR, topR, cx: w / 2, poleW: Math.min(w * 0.024, 11) };
-    })();
-
-    function proj(x, y, z) {
-      const depth = 420;
-      const persp = depth / (depth + z);
-      return {
-        x: m.cx + (x - m.cx) * persp,
-        y: y + (y - h * 0.5) * (1 - persp) * 0.12,
-        s: persp,
-        z,
-      };
-    }
-
-    const theme = THEMES[S.theme];
-    const g = shim.createRadialGradient(w * 0.5, h * 0.42, 0, w * 0.5, h * 0.55, h * 0.78);
-    g.addColorStop(0, theme.haze);
-    g.addColorStop(0.45, '#10182B');
-    g.addColorStop(1, '#070B14');
-    shim.fillStyle = g;
-    shim.fillRect(0, 0, w, h);
-    for (const s of S.stars) {
-      shim.beginPath();
-      shim.fillStyle = `rgba(230, 236, 255, ${0.3 + 0.4 * Math.sin(t * s.sp + s.tw)})`;
-      shim.arc(s.x * (w / Math.max(S.w, 1)), s.y * (h / Math.max(S.h, 1)), s.r * 1.4, 0, Math.PI * 2);
-      shim.fill();
-    }
-
-    // ground rings
-    const cy = m.baseY + h * 0.085;
-    for (let i = 0; i < 3; i++) {
-      const rx = m.bottomR * (1.30 + i * 0.40);
-      const ry = rx * 0.17;
-      shim.beginPath();
-      shim.ellipse(m.cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      shim.strokeStyle = `rgba(232, 200, 122, ${0.22 - i * 0.055})`;
-      shim.lineWidth = 1.5;
-      shim.stroke();
-    }
-
-    // tree body: cone + layered branch tiers
-    shim.beginPath();
-    shim.moveTo(m.cx, m.topY - 6);
-    shim.quadraticCurveTo(m.cx + m.topR * 1.5, m.topY + (m.baseY - m.topY) * 0.45, m.cx + m.bottomR * 1.04, m.baseY + 8);
-    shim.lineTo(m.cx - m.bottomR * 1.04, m.baseY + 8);
-    shim.quadraticCurveTo(m.cx - m.topR * 1.5, m.topY + (m.baseY - m.topY) * 0.45, m.cx, m.topY - 6);
-    shim.closePath();
-    const coneG = shim.createLinearGradient(0, m.topY, 0, m.baseY);
-    coneG.addColorStop(0, 'rgba(36, 86, 70, 0.55)');
-    coneG.addColorStop(0.55, 'rgba(28, 68, 54, 0.45)');
-    coneG.addColorStop(1, 'rgba(18, 42, 34, 0.30)');
-    shim.fillStyle = coneG;
-    shim.fill();
-    for (let k = 0; k < 6; k++) {
-      const u = k / 5;
-      const y = m.topY + (m.baseY - m.topY) * (0.08 + u * 0.88);
-      const r = m.topR + (m.bottomR - m.topR) * (0.12 + u * 0.88);
-      const drop = (m.baseY - m.topY) * 0.075;
-      const g2 = shim.createLinearGradient(0, y - drop, 0, y + drop);
-      const dark = 0.34 - u * 0.08;
-      g2.addColorStop(0, `rgba(46, 108, 82, ${dark + 0.12})`);
-      g2.addColorStop(0.55, `rgba(30, 74, 56, ${dark})`);
-      g2.addColorStop(1, `rgba(18, 46, 36, ${dark * 0.5})`);
-      shim.fillStyle = g2;
-      shim.beginPath();
-      shim.moveTo(m.cx, y - drop * 1.25);
-      shim.quadraticCurveTo(m.cx + r * 0.55, y - drop * 0.2, m.cx + r, y + drop * 0.55);
-      shim.quadraticCurveTo(m.cx + r * 0.45, y + drop * 0.95, m.cx, y + drop);
-      shim.quadraticCurveTo(m.cx - r * 0.45, y + drop * 0.95, m.cx - r, y + drop * 0.55);
-      shim.quadraticCurveTo(m.cx - r * 0.55, y - drop * 0.2, m.cx, y - drop * 1.25);
-      shim.closePath();
-      shim.fill();
-    }
-
-    // spiral lights
-    const turns = 8, steps = 340;
-    for (let i = 0; i < steps; i++) {
-      const u = i / (steps - 1);
-      const y = m.baseY + (m.topY - m.baseY) * u;
-      const maxR = m.bottomR + (m.topR - m.bottomR) * u;
-      const ang = u * Math.PI * 2 * turns + S.rotY;
-      const r = maxR * 0.94;
-      const p = proj(m.cx + Math.cos(ang) * r, y, Math.sin(ang) * r);
-      const size = (1.0 + (1 - u) * 1.25) * p.s * (w / Math.max(S.w, 1));
-      shim.beginPath();
-      shim.fillStyle = hexA(theme.light, 0.12);
-      shim.arc(p.x, p.y, size * 2.5, 0, Math.PI * 2);
-      shim.fill();
-      shim.beginPath();
-      shim.fillStyle = hexA(theme.light, 0.88);
-      shim.arc(p.x, p.y, size, 0, Math.PI * 2);
-      shim.fill();
-    }
-
-    // ornaments — back half, pole, front half
-    const list = S.ornaments.map((o) => {
-      const p = proj(o.x * (w / Math.max(S.w, 1)), o.y * (h / Math.max(S.h, 1)), o.z * (w / Math.max(S.w, 1)));
-      return { o, p };
-    }).sort((a, b) => a.p.z - b.p.z);
-
-    const base = Math.min(w * 0.115, h * 0.054);
-
-    function paintOrnament(o, p) {
-      const scale = p.s * o.scale * base * o.homeScale;
-      const x = p.x, y = p.y;
-      if (o.type === 'cutout' && S.cutout) {
-        const cw = S.cutout.width, ch = S.cutout.height;
-        const maxSide = scale * 1.02;
-        const asp = cw / ch;
-        let dw, dh;
-        if (asp >= 1) { dw = maxSide; dh = maxSide / asp; }
-        else { dh = maxSide; dw = maxSide * asp; }
-        shim.drawImage(S.cutout, x - dw / 2, y - dh / 2 - scale * 0.06, dw, dh);
-      } else if (o.type === 'ball') {
-        const r = scale * 0.52;
-        const g2 = shim.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-        g2.addColorStop(0, lighten(theme.ball[0], 35));
-        g2.addColorStop(0.55, theme.ball[0]);
-        g2.addColorStop(1, theme.ball[1]);
-        shim.beginPath();
-        shim.arc(x, y, r, 0, Math.PI * 2);
-        shim.fillStyle = g2;
-        shim.fill();
-      } else {
-        const r = scale * 0.55;
-        shim.save();
-        shim.translate(x, y);
-        shim.rotate(o.spin);
-        shim.beginPath();
-        shim.moveTo(0, -r);
-        shim.lineTo(r * 0.70, 0);
-        shim.lineTo(0, r);
-        shim.lineTo(-r * 0.70, 0);
-        shim.closePath();
-        shim.fillStyle = theme.gem;
-        shim.fill();
-        shim.restore();
-      }
-    }
-
-    let split = 0;
-    while (split < list.length && list[split].p.z < 0) split++;
-    for (let i = 0; i < split; i++) paintOrnament(list[i].o, list[i].p);
-
-    // pole
-    const pw = Math.min(w * 0.022, 10);
-    const pg = shim.createLinearGradient(m.cx - pw, 0, m.cx + pw, 0);
-    pg.addColorStop(0, shade(theme.trunk, -32));
-    pg.addColorStop(0.5, lighten(theme.trunk, 12));
-    pg.addColorStop(1, shade(theme.trunk, -40));
-    shim.fillStyle = pg;
-    shim.fillRect(m.cx - pw * 0.7, m.topY + (m.baseY - m.topY) * 0.04, pw * 1.4, (m.baseY - m.topY) * 0.96);
-
-    for (let i = split; i < list.length; i++) paintOrnament(list[i].o, list[i].p);
-
-    // star
-    const sx = m.cx, sy = m.topY - h * 0.028;
-    const R = Math.min(w * 0.050, h * 0.032);
-    const glow = shim.createRadialGradient(sx, sy, 0, sx, sy, R * 4.2);
-    glow.addColorStop(0, hexA(theme.star, 0.6));
-    glow.addColorStop(0.35, hexA(theme.star, 0.14));
-    glow.addColorStop(1, hexA(theme.star, 0));
-    shim.fillStyle = glow;
-    shim.beginPath();
-    shim.arc(sx, sy, R * 4.2, 0, Math.PI * 2);
-    shim.fill();
-    shim.save();
-    shim.translate(sx, sy);
-    shim.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-      const rad = i % 2 === 0 ? R : R * 0.30;
-      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-      if (i === 0) shim.moveTo(px, py); else shim.lineTo(px, py);
-    }
-    shim.closePath();
-    shim.fillStyle = '#FFFFFF';
-    shim.fill();
-    shim.restore();
   }
 
   window.addEventListener('resize', () => {
@@ -2391,8 +2220,7 @@ function toast(msg) {
 }
 
 function exportPNG() {
-  const w = 1080, h = 1920;
-  return tree.exportCanvas(w, h);
+  return tree.exportCanvas();
 }
 
 function downloadCanvas(cv, name) {
