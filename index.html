@@ -1098,11 +1098,11 @@ const tree = (() => {
   // mutable so the export path can render the same scene at higher resolution
   let ctx = canvas.getContext('2d');
   const THEMES = [
+    { name: '红金', ball: ['#F0C878', '#C4453C'], gem: '#F5D9A0', light: '#FFD9A0', star: '#FFF0D0', trunk: '#E8B85C', haze: '#4A0F17' },
+    { name: '大红', ball: ['#FF8A7A', '#B02A28'], gem: '#FFD0C4', light: '#FFC9B0', star: '#FFE0C8', trunk: '#D99A56', haze: '#3A0A12' },
+    { name: '金粉', ball: ['#FFE0B0', '#E8A0B0'], gem: '#FFF0E0', light: '#FFE8D0', star: '#FFF6E8', trunk: '#E0B878', haze: '#402018' },
+    { name: '紫金', ball: ['#E0C0FF', '#A070E0'], gem: '#F0E0FF', light: '#F0E0FF', star: '#F8F0FF', trunk: '#C8A0E8', haze: '#2A1040' },
     { name: '薄荷', ball: ['#9BE8D2', '#63C9AE'], gem: '#A8E6D5', light: '#FFE9A8', star: '#FFF4CE', trunk: '#C9965C', haze: '#143047' },
-    { name: '红金', ball: ['#F07167', '#C94A45'], gem: '#FFD27A', light: '#FFD9A0', star: '#FFE3B0', trunk: '#B07A4A', haze: '#3A1E28' },
-    { name: '冰蓝', ball: ['#8FD3FF', '#5BA4E0'], gem: '#C7ECFF', light: '#DCEEFF', star: '#F2FAFF', trunk: '#8AA6C4', haze: '#12283F' },
-    { name: '樱粉', ball: ['#FFB6C8', '#F07E9C'], gem: '#FFD6E4', light: '#FFD9E6', star: '#FFF0F5', trunk: '#DCA9B8', haze: '#3A2038' },
-    { name: '夜紫', ball: ['#C9A8FF', '#8E6FE0'], gem: '#E4D4FF', light: '#E8D9FF', star: '#F4ECFF', trunk: '#9B7FD4', haze: '#241844' },
   ];
 
   /* ----- scene state ----- */
@@ -1267,13 +1267,13 @@ const tree = (() => {
       }
     }
 
-    // green / pastel glass balls fill the remaining gaps
+    // festive glass balls — gold / cream / coral
     const pearlTints = [
-      ['#FFFFFF', '#EAF7FF', '#B8D9F0'], // white-blue
-      ['#FFFFFF', '#FFE9F0', '#F5B8CE'], // pink
-      ['#FFFFFF', '#DFF7EE', '#8FE0CC'], // mint
-      ['#FFFFFF', '#F0E8FF', '#C7B4F0'], // lavender
-      ['#FFFFFF', '#FFF6DE', '#F0D9A0'], // cream gold
+      ['#FFFFFF', '#FFF0D8', '#E8B85C'], // gold
+      ['#FFFFFF', '#FFE4DC', '#F0705E'], // coral
+      ['#FFFFFF', '#FFF6E8', '#F0C878'], // cream gold
+      ['#FFFFFF', '#FFDCD0', '#D96A58'], // deep rose
+      ['#FFFFFF', '#FFE8C8', '#E8A060'], // amber
     ];
     for (let i = 0; i < 26; i++) {
       const t = (i + 0.5) / 26;
@@ -1348,32 +1348,32 @@ const tree = (() => {
   function drawBackground(t) {
     const w = S.w, h = S.h;
     const theme = THEMES[S.theme];
-    // deep teal-green night with a soft core glow (MochiTree mood)
+    // festive red night with a warm gold bloom
     const g = ctx.createRadialGradient(w * 0.5, h * 0.46, 0, w * 0.5, h * 0.55, h * 0.92);
-    g.addColorStop(0, '#12312B');
+    g.addColorStop(0, '#5C1220');
     g.addColorStop(0.32, theme.haze);
-    g.addColorStop(0.62, '#0A1A22');
-    g.addColorStop(1, '#04070C');
+    g.addColorStop(0.62, '#2C070C');
+    g.addColorStop(1, '#180306');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
     // horizon glow behind the tree
     const glow = ctx.createRadialGradient(w * 0.5, h * 0.62, 0, w * 0.5, h * 0.62, h * 0.55);
-    glow.addColorStop(0, 'rgba(120, 220, 190, 0.10)');
-    glow.addColorStop(0.5, 'rgba(80, 180, 150, 0.05)');
-    glow.addColorStop(1, 'rgba(80, 180, 150, 0)');
+    glow.addColorStop(0, 'rgba(232, 168, 110, 0.14)');
+    glow.addColorStop(0.5, 'rgba(200, 110, 80, 0.06)');
+    glow.addColorStop(1, 'rgba(200, 110, 80, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
     for (const s of S.stars) {
       const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.sp + s.tw));
       ctx.beginPath();
-      ctx.fillStyle = `rgba(230, 236, 255, ${0.25 + tw * 0.55})`;
+      ctx.fillStyle = `rgba(255, 232, 190, ${0.25 + tw * 0.55})`;
       ctx.arc(s.x, s.y, s.r * (0.7 + tw * 0.5), 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // floating sparkle dust
+    // floating gold dust
     for (const p of S.sparkles) {
       const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * p.sp + p.tw));
       if (!reduceMotion) {
@@ -1381,7 +1381,7 @@ const tree = (() => {
         if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
       }
       ctx.beginPath();
-      ctx.fillStyle = `rgba(255, 255, 255, ${p.a * tw})`;
+      ctx.fillStyle = `rgba(255, 228, 180, ${p.a * tw})`;
       ctx.arc(p.x, p.y, p.r * (0.6 + tw * 0.6), 0, Math.PI * 2);
       ctx.fill();
     }
@@ -1469,9 +1469,9 @@ const tree = (() => {
 
     // foliage glow behind everything
     const glow = ctx.createRadialGradient(m.cx, (m.baseY + m.topY) / 2, 0, m.cx, (m.baseY + m.topY) / 2, m.bottomR * 1.35);
-    glow.addColorStop(0, 'rgba(40, 90, 80, 0.26)');
-    glow.addColorStop(0.55, 'rgba(24, 50, 60, 0.12)');
-    glow.addColorStop(1, 'rgba(24, 50, 60, 0)');
+    glow.addColorStop(0, 'rgba(122, 30, 34, 0.32)');
+    glow.addColorStop(0.55, 'rgba(88, 18, 26, 0.16)');
+    glow.addColorStop(1, 'rgba(88, 18, 26, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, S.w, S.h);
 
@@ -1483,9 +1483,9 @@ const tree = (() => {
     ctx.quadraticCurveTo(m.cx - m.topR * 1.5, m.topY + (m.baseY - m.topY) * 0.45, m.cx, m.topY - 6);
     ctx.closePath();
     const cone = ctx.createLinearGradient(0, m.topY, 0, m.baseY);
-    cone.addColorStop(0, 'rgba(36, 86, 70, 0.55)');
-    cone.addColorStop(0.55, 'rgba(28, 68, 54, 0.45)');
-    cone.addColorStop(1, 'rgba(18, 42, 34, 0.30)');
+    cone.addColorStop(0, 'rgba(122, 32, 38, 0.55)');
+    cone.addColorStop(0.55, 'rgba(96, 22, 30, 0.45)');
+    cone.addColorStop(1, 'rgba(64, 12, 20, 0.30)');
     ctx.fillStyle = cone;
     ctx.fill();
 
@@ -1498,9 +1498,9 @@ const tree = (() => {
       const drop = (m.baseY - m.topY) * 0.075;
       const g2 = ctx.createLinearGradient(0, y - drop, 0, y + drop);
       const dark = 0.34 - u * 0.08;
-      g2.addColorStop(0, `rgba(46, 108, 82, ${dark + 0.12})`);
-      g2.addColorStop(0.55, `rgba(30, 74, 56, ${dark})`);
-      g2.addColorStop(1, `rgba(18, 46, 36, ${dark * 0.5})`);
+      g2.addColorStop(0, `rgba(150, 42, 44, ${dark + 0.12})`);
+      g2.addColorStop(0.55, `rgba(108, 24, 30, ${dark})`);
+      g2.addColorStop(1, `rgba(64, 12, 20, ${dark * 0.5})`);
       ctx.fillStyle = g2;
       ctx.beginPath();
       ctx.moveTo(m.cx, y - drop * 1.25);
@@ -1783,7 +1783,7 @@ const tree = (() => {
     if (reduceMotion) {
       for (const f of S.snow) {
         ctx.beginPath();
-        ctx.fillStyle = `rgba(234, 242, 255, ${f.a})`;
+        ctx.fillStyle = `rgba(255, 228, 190, ${f.a})`;
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
       }
@@ -1796,7 +1796,7 @@ const tree = (() => {
       if (f.x < -8) f.x = S.w + 8;
       if (f.x > S.w + 8) f.x = -8;
       ctx.beginPath();
-      ctx.fillStyle = `rgba(234, 242, 255, ${f.a})`;
+      ctx.fillStyle = `rgba(255, 228, 190, ${f.a})`;
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
     }
@@ -1858,8 +1858,8 @@ const tree = (() => {
     const w = S.w, h = S.h;
     const v = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.22, w * 0.5, h * 0.5, h * 0.78);
     v.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    v.addColorStop(0.62, 'rgba(2, 6, 10, 0.18)');
-    v.addColorStop(1, 'rgba(1, 3, 6, 0.62)');
+    v.addColorStop(0.62, 'rgba(24, 4, 8, 0.20)');
+    v.addColorStop(1, 'rgba(18, 2, 5, 0.62)');
     ctx.fillStyle = v;
     ctx.fillRect(0, 0, w, h);
   }
