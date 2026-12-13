@@ -14,7 +14,7 @@
   --cream-deep: #E7DCC8;
   --ink: #4A2E1E;
   --ink-soft: #6B4A36;
-  --sticker-blue: #2D6DB5;
+  --sticker-blue: #C8912F;
   --sticker-red: #C4453C;
   --sticker-white: #FDFBF6;
   --night: #0B1020;
@@ -68,12 +68,12 @@ img { -webkit-user-drag: none; user-drag: none; }
   z-index: 2;
 }
 
-/* ============ home ============ */
+/* ============ home — festive red × gold ============ */
 #screen-home {
   background:
-    radial-gradient(120% 80% at 50% 0%, #1A2744 0%, transparent 60%),
-    radial-gradient(90% 60% at 80% 100%, #2A1B33 0%, transparent 55%),
-    var(--night);
+    radial-gradient(120% 80% at 50% 0%, rgba(240, 200, 120, 0.18) 0%, transparent 58%),
+    radial-gradient(90% 60% at 80% 100%, rgba(122, 22, 34, 0.85) 0%, transparent 55%),
+    linear-gradient(180deg, #6B1220 0%, #4A0F17 55%, #2C070C 100%);
   color: var(--text-on-night);
   align-items: center;
   justify-content: center;
@@ -84,7 +84,7 @@ img { -webkit-user-drag: none; user-drag: none; }
 #home-snow {
   position: absolute; inset: 0;
   pointer-events: none;
-  opacity: .55;
+  opacity: .75;
 }
 .home-kicker {
   font-size: 13px;
@@ -95,21 +95,22 @@ img { -webkit-user-drag: none; user-drag: none; }
 }
 .home-title {
   margin: 0;
-  font-size: clamp(30px, 9vw, 44px);
-  line-height: 1.18;
-  font-weight: 700;
-  letter-spacing: .02em;
+  font-size: clamp(32px, 9.6vw, 48px);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: .03em;
   color: var(--star);
 }
 .home-title em {
   font-style: normal;
-  color: var(--mint);
+  color: var(--gold);
+  text-shadow: 0 0 28px rgba(232, 200, 122, .4);
 }
 .home-sub {
   margin: 16px 0 0;
   font-size: 15px;
-  line-height: 1.7;
-  color: var(--text-on-night-dim);
+  line-height: 1.75;
+  color: rgba(248, 239, 226, .82);
   max-width: 17em;
 }
 .home-steps {
@@ -122,20 +123,21 @@ img { -webkit-user-drag: none; user-drag: none; }
 .home-steps li {
   flex: 1;
   min-width: 0;
-  padding: 12px 8px;
+  padding: 13px 8px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, .06);
-  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 220, 170, .08);
+  border: 1px solid rgba(232, 200, 122, .22);
   font-size: 12px;
   line-height: 1.45;
-  color: var(--text-on-night-dim);
+  color: rgba(248, 239, 226, .78);
 }
 .home-steps b {
   display: block;
   font-size: 13px;
-  color: var(--text-on-night);
+  color: var(--gold);
   margin-bottom: 4px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: .06em;
 }
 .home-actions {
   display: flex;
@@ -156,25 +158,34 @@ img { -webkit-user-drag: none; user-drag: none; }
 .btn:active { transform: scale(.96); }
 .btn-primary {
   background: linear-gradient(180deg, #FFE9A8 0%, #E8C87A 100%);
-  color: #4A2E1E;
-  box-shadow: 0 10px 28px rgba(232, 200, 122, .28);
+  color: #4A1208;
+  box-shadow: 0 12px 32px rgba(232, 200, 122, .32);
 }
 .btn-ghost {
-  background: rgba(255, 255, 255, .08);
-  color: var(--text-on-night);
-  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 236, 200, .10);
+  color: var(--star);
+  border: 1px solid rgba(232, 200, 122, .38);
 }
 .home-note {
   margin: 22px 0 0;
   font-size: 11px;
   letter-spacing: .06em;
-  color: rgba(240, 235, 223, .42);
+  color: rgba(248, 239, 226, .5);
 }
 .home-ring {
   position: absolute;
   border-radius: 50%;
-  border: 1px solid rgba(232, 200, 122, .18);
+  border: 1px solid rgba(232, 200, 122, .22);
   pointer-events: none;
+}
+/* festive gold ornaments drifting behind the content */
+.home-orn {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 236, 190, .85), rgba(232, 200, 122, .28) 58%, rgba(180, 90, 60, .12) 100%);
+  box-shadow: 0 0 24px rgba(232, 200, 122, .3);
 }
 
 /* ============ draw ============ */
@@ -204,13 +215,13 @@ img { -webkit-user-drag: none; user-drag: none; }
   transform: translateX(-50%) rotate(-1.2deg);
   background: var(--sticker-white);
   color: var(--ink);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--sticker-red);
   border-radius: 14px;
   padding: 10px 18px;
   font-size: clamp(15px, 4.2vw, 19px);
   font-weight: 700;
   letter-spacing: .04em;
-  box-shadow: 0 6px 0 rgba(74, 46, 30, .18);
+  box-shadow: 0 6px 0 rgba(122, 22, 34, .22);
   white-space: nowrap;
   z-index: 3;
   pointer-events: none;
@@ -256,7 +267,7 @@ img { -webkit-user-drag: none; user-drag: none; }
   transition: transform .16s cubic-bezier(.22, 1, .36, 1);
 }
 .sticker-btn:active { transform: translateY(2px) scale(.97); box-shadow: 0 2px 0 rgba(74, 46, 30, .22); }
-.sticker-btn.blue { background: var(--sticker-blue); }
+.sticker-btn.blue { background: var(--sticker-blue); color: var(--ink); }
 .sticker-btn.cream {
   background: var(--sticker-white);
   color: var(--ink);
@@ -314,8 +325,8 @@ img { -webkit-user-drag: none; user-drag: none; }
 }
 .mode-btn:active { transform: scale(.95); }
 .mode-btn[aria-pressed="true"] {
-  background: var(--sticker-blue);
-  color: #fff;
+  background: var(--gold);
+  color: var(--ink);
   border-color: var(--ink);
 }
 .tree-subtitle {
@@ -483,6 +494,11 @@ img { -webkit-user-drag: none; user-drag: none; }
   <canvas id="home-snow" aria-hidden="true"></canvas>
   <div class="home-ring" style="width:280px;height:280px;top:12%;left:-12%;"></div>
   <div class="home-ring" style="width:180px;height:180px;bottom:18%;right:-8%;"></div>
+  <div class="home-orn" style="width:14px;height:14px;top:18%;right:16%;opacity:.8;"></div>
+  <div class="home-orn" style="width:9px;height:9px;top:30%;left:12%;opacity:.6;"></div>
+  <div class="home-orn" style="width:11px;height:11px;bottom:32%;right:11%;opacity:.55;"></div>
+  <div class="home-orn" style="width:7px;height:7px;bottom:22%;left:18%;opacity:.5;"></div>
+  <div class="home-orn" style="width:10px;height:10px;top:8%;left:30%;opacity:.45;"></div>
   <p class="home-kicker">MERRY · CHRISTMAS</p>
   <h1 class="home-title">把 Ta 挂上<br><em>圣诞树</em></h1>
   <p class="home-sub">选一张照片，勾出轮廓，看它变成满树的挂饰——每个都能戳、能拖、能放大。</p>
@@ -636,7 +652,7 @@ const homeSnow = (() => {
       f.x += Math.sin(f.y * 0.01) * 0.35;
       if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
       ctx.beginPath();
-      ctx.fillStyle = `rgba(240, 242, 255, ${f.a})`;
+      ctx.fillStyle = `rgba(255, 228, 180, ${f.a})`;
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
     }
